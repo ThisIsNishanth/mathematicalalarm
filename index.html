@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#f5f5f5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Alarms">
+    <meta name="description" content="Wake up on time with puzzle-based alarms">
+    <title>Alarms</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <style>
+        :root {
+            --bg-primary: #f5f5f5;
+            --bg-card: #ffffff;
+            --bg-inactive: #fafafa;
+            --border-light: #e8e8e8;
+            --border-medium: #e0e0e0;
+            --text-primary: #1a1a1a;
+            --text-secondary: #666;
+            --text-tertiary: #999;
+            --toggle-active: #a8d5a8;
+            --toggle-inactive: #d0d0d0;
+            --toggle-knob: #4a4a4a;
+            --accent-orange: #d97706;
+            --accent-orange-bg: #fff8f0;
+            --button-dark: #3a3a3a;
+            --button-hover: #2a2a2a;
+            --delete-color: #d32f2f;
+            --delete-bg: #ffebee;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: var(--bg-primary);
+            min-height: 100vh;
+            padding: 16px;
+            color: var(--text-primary);
+            overflow-x: hidden;
+            touch-action: pan-y;
+        }
+
+        .container {
+            max-width: 480px;
+            margin: 0 auto;
+            padding-bottom: 100px;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 8px 0;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .icon-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--border-medium);
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            font-size: 18px;
+            transition: all 0.2s;
+        }
+
+        .icon-btn:active {
+            background: var(--bg-inactive);
+            transform: scale(0.95);
+        }
+
+        /* Next Alarm Info */
+        .next-alarm-info {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 16px;
+            border: 1px solid var(--border-medium);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+
+        .next-alarm-info .label {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+
+        .next-alarm-info .time-until {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .next-alarm-info.no-alarm {
+            text-align: center;
+            color: var(--text-tertiary);
+        }
+
+        /* Alarm Cards */
+        .alarm-card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 18px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            border: 1px solid var(--border-light);
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .alarm-card.inactive {
+            opacity: 0.6;
+            background: var(--bg-inactive);
+        }
+
+        .alarm-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+
+        .alarm-time-section {
+            flex: 1;
+        }
+
+        .alarm-label {
+            font-size: 14px;
+            color: var(--text-secondary);
+            font-weight: 500;
+            margin-bottom: 6px;
+        }
+
+        .alarm-time {
+            font-size: 34px;
+            font-weight: 700;
+            color: var(--text-primary);
+            display: flex;
+            align-items: baseline;
+            gap: 4px;
+        }
+
+        .alarm-period {
+            font-size: 18px;
+            color: var(--text-secondary);
+        }
+
+        /* Toggle Switch */
+        .toggle-switch {
+            position: relative;
+            width: 52px;
+            height: 30px;
+            background: var(--toggle-inactive);
+            border-radius: 15px;
+            cursor: pointer;
+            transition: background 0.3s;
+            flex-shrink: 0;
+        }
+
+        .toggle-switch.active {
+            background: var(--toggle-active);
+        }
+
+        .toggle-switch .slider {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 24px;
+            height: 24px;
+            background: var(--toggle-knob);
+            border-radius: 50%;
+            transition: transform 0.3s;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .toggle-switch.active .slider {
+            transform: translateX(22px);
+        }
+
+        /* Schedule and Features */
+        .alarm-schedule {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .alarm-features {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+
+        .feature-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: var(--bg-inactive);
+            padding: 5px 10px;
+            border-radius: 16px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            border: 1px solid var(--border-light);
+        }
+
+        .feature-badge.puzzle {
+            background: var(--accent-orange-bg);
+            color: var(--accent-orange);
+            font-weight: 500;
+            border-color: #fed7aa;
+        }
+
+        /* Action Buttons */
+        .alarm-actions {
+            display: flex;
+            gap: 6px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border-light);
+        }
+
+        .action-btn {
+            flex: 1;
+            background: var(--bg-inactive);
+            border: none;
+            padding: 9px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        .action-btn:active {
+            transform: scale(0.96);
+            background: #efefef;
+        }
+
+        .action-btn.delete {
+            color: var(--delete-color);
+        }
+
+        .action-btn.delete:active {
+            background: var(--delete-bg);
+        }
+
+        /* FAB Button */
+        .fab-btn {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: var(--button-dark);
+            border: none;
+            color: white;
+            font-size: 28px;
+            cursor: pointer;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .fab-btn:active {
+            transform: scale(0.9);
+            background: var(--button-hover);
+        }
+
+        /* Modal Overlay */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(4px);
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        /* Modal Content */
+        .modal {
+            background: var(--bg-card);
+            width: 100%;
+            max-width: 480px;
+            max-height: 90vh;
+            border-radius: 20px 20px 0 0;
+            padding: 24px;
+            overflow-y: auto;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(100%);
+            }
+            to {
+                transform: translateY(0);
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 28px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+
+        .close-btn:active {
+            background: var(--bg-inactive);
+        }
+
+        /* iOS-Style Time Picker */
+        .ios-time-picker {
+            position: relative;
+            height: 200px;
+            background: var(--bg-inactive);
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 16px;
+        }
+
+        .time-picker-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(
+                to bottom,
+                rgba(245, 245, 245, 0.95) 0%,
+                rgba(245, 245, 245, 0) 30%,
+                rgba(245, 245, 245, 0) 70%,
+                rgba(245, 245, 245, 0.95) 100%
+            );
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .time-selection-indicator {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 40px;
+            transform: translateY(-50%);
+            border-top: 1px solid var(--border-medium);
+            border-bottom: 1px solid var(--border-medium);
+            background: rgba(255, 255, 255, 0.3);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .time-picker-wheels {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            gap: 8px;
+            padding: 0 20px;
+        }
+
+        .time-wheel {
+            flex: 1;
+            height: 100%;
+            overflow-y: scroll;
+            scroll-snap-type: y mandatory;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+        .time-wheel::-webkit-scrollbar {
+            display: none;
+        }
+
+        .time-wheel-item {
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 500;
+            scroll-snap-align: center;
+            color: var(--text-tertiary);
+            transition: all 0.2s;
+        }
+
+        .time-wheel-item.selected {
+            color: var(--text-primary);
+            font-weight: 600;
+            transform: scale(1.1);
+        }
+
+        .time-wheel-separator {
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--text-primary);
+            padding: 0 4px;
+        }
+
+        #periodWheel {
+            flex: 0.8;
+        }
+
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border-medium);
+            border-radius: 12px;
+            font-size: 16px;
+            background: var(--bg-card);
+            color: var(--text-primary);
+        }
+
+        /* Days Selector */
+        .days-selector {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+        }
+
+        .day-btn {
+            aspect-ratio: 1;
+            border: 1px solid var(--border-medium);
+            background: var(--bg-card);
+            border-radius: 50%;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .day-btn.selected {
+            background: var(--button-dark);
+            color: white;
+            border-color: var(--button-dark);
+        }
+
+        /* Puzzle Selector */
+        .puzzle-options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .puzzle-option {
+            padding: 16px;
+            border: 2px solid var(--border-medium);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .puzzle-option.selected {
+            border-color: var(--button-dark);
+            background: var(--bg-inactive);
+        }
+
+        .puzzle-icon {
+            font-size: 32px;
+        }
+
+        .puzzle-info {
+            flex: 1;
+        }
+
+        .puzzle-name {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .puzzle-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .try-puzzle-btn {
+            padding: 8px 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-medium);
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .try-puzzle-btn:active {
+            background: var(--bg-inactive);
+        }
+
+        /* Primary Button */
+        .primary-btn {
+            width: 100%;
+            padding: 14px;
+            background: var(--button-dark);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 20px;
+        }
+
+        .primary-btn:active {
+            transform: scale(0.98);
+            background: var(--button-hover);
+        }
+
+        /* Puzzle Test Modal */
+        .puzzle-test {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .puzzle-question {
+            font-size: 24px;
+            font-weight: 700;
+            margin: 20px 0;
+            color: var(--text-primary);
+        }
+
+        .puzzle-answer-input {
+            width: 100%;
+            padding: 16px;
+            font-size: 20px;
+            text-align: center;
+            border: 2px solid var(--border-medium);
+            border-radius: 12px;
+            margin-bottom: 16px;
+        }
+
+        .puzzle-memory-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            max-width: 300px;
+            margin: 20px auto;
+        }
+
+        .memory-cell {
+            aspect-ratio: 1;
+            background: var(--bg-inactive);
+            border: 2px solid var(--border-medium);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .memory-cell.revealed {
+            background: var(--button-dark);
+            color: white;
+        }
+
+        .memory-cell.correct {
+            background: #4caf50;
+            color: white;
+        }
+
+        .memory-cell.wrong {
+            background: var(--delete-color);
+            color: white;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-tertiary);
+        }
+
+        .empty-state-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .empty-state-text {
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+
+        .empty-state-subtext {
+            font-size: 14px;
+        }
+
+        /* Alarm Ringing Screen */
+        .alarm-ringing {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--bg-primary);
+            z-index: 2000;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .alarm-ringing.active {
+            display: flex;
+        }
+
+        .ringing-time {
+            font-size: 72px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .ringing-label {
+            font-size: 20px;
+            color: var(--text-secondary);
+            margin-bottom: 40px;
+        }
+
+        .solve-puzzle-section {
+            width: 100%;
+            max-width: 400px;
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .container {
+                padding-bottom: 90px;
+            }
+
+            .fab-btn {
+                bottom: 20px;
+                right: 20px;
+                width: 56px;
+                height: 56px;
+            }
+        }
+
+        /* Install Prompt */
+        .install-prompt {
+            background: var(--accent-orange-bg);
+            border: 1px solid #fed7aa;
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .install-prompt.hidden {
+            display: none;
+        }
+
+        .install-text {
+            flex: 1;
+            font-size: 13px;
+            color: var(--accent-orange);
+        }
+
+        .install-btn {
+            padding: 8px 16px;
+            background: var(--accent-orange);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Install Prompt -->
+        <div class="install-prompt hidden" id="installPrompt">
+            <div class="install-text">📱 Install Alarms for the best experience</div>
+            <button class="install-btn" id="installBtn">Install</button>
+        </div>
+
+        <!-- Header -->
+        <div class="header">
+            <h1>Alarms</h1>
+            <div class="header-actions">
+                <button class="icon-btn" id="settingsBtn" title="Settings">⚙</button>
+            </div>
+        </div>
+
+        <!-- Next Alarm Info -->
+        <div class="next-alarm-info" id="nextAlarmInfo">
+            <div class="label">Next alarm in</div>
+            <div class="time-until" id="timeUntil">—</div>
+        </div>
+
+        <!-- Alarms List -->
+        <div id="alarmsList"></div>
+
+        <!-- Empty State -->
+        <div class="empty-state" id="emptyState">
+            <div class="empty-state-icon">⏰</div>
+            <div class="empty-state-text">No alarms set</div>
+            <div class="empty-state-subtext">Tap + to create your first smart alarm</div>
+        </div>
+
+        <!-- FAB -->
+        <button class="fab-btn" id="addAlarmBtn">+</button>
+    </div>
+
+    <!-- Add/Edit Alarm Modal -->
+    <div class="modal-overlay" id="alarmModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modalTitle">New Alarm</h2>
+                <button class="close-btn" id="closeModal">×</button>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Time</label>
+                <div class="ios-time-picker">
+                    <div class="time-picker-overlay"></div>
+                    <div class="time-picker-wheels">
+                        <div class="time-wheel" id="hourWheel">
+                            <!-- Hours will be populated by JS -->
+                        </div>
+                        <div class="time-wheel-separator">:</div>
+                        <div class="time-wheel" id="minuteWheel">
+                            <!-- Minutes will be populated by JS -->
+                        </div>
+                        <div class="time-wheel" id="periodWheel">
+                            <!-- AM/PM will be populated by JS -->
+                        </div>
+                    </div>
+                    <div class="time-selection-indicator"></div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Label</label>
+                <input type="text" class="form-input" id="labelInput" placeholder="e.g., Wake up for work">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Repeat</label>
+                <div class="days-selector">
+                    <button class="day-btn" data-day="0">S</button>
+                    <button class="day-btn" data-day="1">M</button>
+                    <button class="day-btn" data-day="2">T</button>
+                    <button class="day-btn" data-day="3">W</button>
+                    <button class="day-btn" data-day="4">T</button>
+                    <button class="day-btn" data-day="5">F</button>
+                    <button class="day-btn" data-day="6">S</button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Choose Puzzle</label>
+                <div class="puzzle-options">
+                    <div class="puzzle-option" data-puzzle="math">
+                        <div class="puzzle-icon">🧮</div>
+                        <div class="puzzle-info">
+                            <div class="puzzle-name">Math Challenge</div>
+                            <div class="puzzle-desc">Solve arithmetic problems</div>
+                        </div>
+                        <button class="try-puzzle-btn" onclick="tryPuzzle('math'); event.stopPropagation();">Try</button>
+                    </div>
+                    <div class="puzzle-option" data-puzzle="sequence">
+                        <div class="puzzle-icon">🔢</div>
+                        <div class="puzzle-info">
+                            <div class="puzzle-name">Number Sequence</div>
+                            <div class="puzzle-desc">Complete the pattern</div>
+                        </div>
+                        <button class="try-puzzle-btn" onclick="tryPuzzle('sequence'); event.stopPropagation();">Try</button>
+                    </div>
+                    <div class="puzzle-option" data-puzzle="memory">
+                        <div class="puzzle-icon">🧠</div>
+                        <div class="puzzle-info">
+                            <div class="puzzle-name">Memory Game</div>
+                            <div class="puzzle-desc">Remember the pattern</div>
+                        </div>
+                        <button class="try-puzzle-btn" onclick="tryPuzzle('memory'); event.stopPropagation();">Try</button>
+                    </div>
+                </div>
+            </div>
+
+            <button class="primary-btn" id="saveAlarmBtn">Save Alarm</button>
+        </div>
+    </div>
+
+    <!-- Puzzle Test Modal -->
+    <div class="modal-overlay" id="puzzleTestModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title" id="puzzleTestTitle">Try Puzzle</h2>
+                <button class="close-btn" onclick="closePuzzleTest()">×</button>
+            </div>
+
+            <div class="puzzle-test" id="puzzleTestContent">
+                <!-- Puzzle content will be inserted here -->
+            </div>
+
+            <button class="primary-btn" onclick="closePuzzleTest()">Done</button>
+        </div>
+    </div>
+
+    <!-- Alarm Ringing Screen -->
+    <div class="alarm-ringing" id="alarmRinging">
+        <div class="ringing-time" id="ringingTime">7:00 AM</div>
+        <div class="ringing-label" id="ringingLabel">Wake up!</div>
+
+        <div class="solve-puzzle-section">
+            <div class="puzzle-test" id="ringingPuzzleContent">
+                <!-- Puzzle to solve will be inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

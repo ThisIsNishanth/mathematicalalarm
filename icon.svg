@@ -1,0 +1,35 @@
+<svg width="512" height="512" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#f5f5f5;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#e8e8e8;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Background -->
+  <rect width="512" height="512" rx="110" fill="url(#bg)"/>
+  
+  <!-- Clock circle -->
+  <circle cx="256" cy="256" r="160" fill="#ffffff" stroke="#3a3a3a" stroke-width="8"/>
+  
+  <!-- Hour markers -->
+  <rect x="250" y="110" width="12" height="30" rx="6" fill="#666"/>
+  <rect x="250" y="372" width="12" height="30" rx="6" fill="#666"/>
+  <rect x="372" y="250" width="30" height="12" rx="6" fill="#666"/>
+  <rect x="110" y="250" width="30" height="12" rx="6" fill="#666"/>
+  
+  <!-- Hour hand -->
+  <rect x="248" y="180" width="16" height="90" rx="8" fill="#3a3a3a" transform="rotate(45 256 256)"/>
+  
+  <!-- Minute hand -->
+  <rect x="252" y="140" width="8" height="130" rx="4" fill="#3a3a3a" transform="rotate(-30 256 256)"/>
+  
+  <!-- Center dot -->
+  <circle cx="256" cy="256" r="14" fill="#3a3a3a"/>
+  
+  <!-- Alarm bells -->
+  <path d="M 200 100 L 185 85 M 312 100 L 327 85" stroke="#a8d5a8" stroke-width="8" stroke-linecap="round" fill="none"/>
+  
+  <!-- Puzzle piece accent -->
+  <path d="M 330 350 L 350 350 L 350 330 C 350 320 340 320 340 310 C 340 300 350 300 350 290 L 350 270 L 330 270 L 330 290 C 330 300 320 300 320 310 C 320 320 330 320 330 330 Z" fill="#d97706"/>
+</svg>
